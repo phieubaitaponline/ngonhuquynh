@@ -254,6 +254,7 @@ table.tf{width:100%; border-collapse:separate; border-spacing:0 10px; font-size:
 .star-label{font-size:1.9rem; font-weight:800; color:var(--orange); margin-bottom:6px;}
 .big{font-size:4.6rem; font-weight:800; color:var(--acc1); line-height:1;} .big small{font-size:1.8rem; color:#9C92C4;}
 .rank{display:inline-block; font-size:1.6rem; font-weight:800; color:#fff; background:linear-gradient(135deg,#FFB03A,#FF8A3D); padding:4px 22px; border-radius:999px; margin:10px 0;}
+.diem-so{display:inline-flex;align-items:baseline;gap:10px;margin:12px 0 10px;padding:8px 26px;border-radius:999px;background:linear-gradient(135deg,#FFB03A,#FF8A3D);color:#fff;font-weight:800;line-height:1.15;white-space:nowrap}.diem-so span{font-size:1.3rem}.diem-so b{font-size:2.9rem}.diem-so small{font-size:1.3rem}
 .meta{font-size:1.15rem; font-weight:700; color:#6E6592;}
 .res-grid{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:20px;}
 .res-block{background:#FBFAFF; border:2px solid var(--line); border-radius:20px; padding:14px 18px;}
@@ -1052,6 +1053,7 @@ function start(old){
 function showResult(){
   phase='result'; stopAudio(); navEl.innerHTML=''; usedSec=Math.round((Date.now()-t0)/1000);
   const nOk=S.filter(x=>x.status==='ok1'||x.status==='ok2').length, nFirst=S.filter(x=>x.status==='ok1').length;
+  const diemMax=QUIZ_DATA.reduce((a,q)=>a+(q.points_first||1),0), diem10=String(Math.round(S.reduce((a,_,i)=>a+points(i),0)/diemMax*100)/10).replace('.',','); // cùng công thức với cột Điểm trong file báo cáo
   const pct=nOk/N; let stars=0; if(pct>=0.8)stars=3; else if(pct>=0.5)stars=2; else if(nOk>=1)stars=1;
   const label=['Cố lên nhé!','Khá lắm!','Giỏi lắm!','Tuyệt vời!'][stars];
   const byPart=['nhan-biet','thong-hieu','van-dung'].map(p=>{const idx=QUIZ_DATA.map((q,i)=>q.part===p?i:-1).filter(i=>i>=0);
@@ -1074,7 +1076,8 @@ function showResult(){
       <div class="loi-chuc" style="font-size:1.25rem;font-weight:800;color:var(--violet);margin:0 0 10px;line-height:1.35">Cô Quỳnh chúc mừng con đã hoàn thành bài tập!</div>
       <div class="big-stars">${'★★★☆☆☆'.substr(3-stars,3)}</div><div class="star-label">${label}</div>
       <div class="big">${nOk}<small> / ${N} câu đúng</small></div>
-      <div class="meta">Đúng ngay lần đầu: ${nFirst} câu · Thời gian làm bài: ${mm} phút ${ss} giây</div></div>
+      <div class="diem-so"><span>Điểm của con</span><b>${diem10}</b><small>/ 10</small></div>
+      <div class="meta">Đúng ngay lần đầu: ${nFirst} câu · Thời gian làm bài: ${mm} phút ${ss} giây</div>${nOk>nFirst?`<div class="meta" style="font-size:1rem;font-weight:600">Câu đúng ở lần 2 được một nửa số điểm</div>`:''}</div>
     <div class="res-block" style="margin-top:18px"><h4>Kết quả theo mức độ</h4><table><tr><th>Mức độ</th><th>Các câu</th><th>Số câu đúng</th></tr>${byPart}</table></div>
     <div class="res-block" style="margin-top:18px"><h4>Các câu làm chưa đúng</h4>${wrongHTML}</div>
     <div class="res-block" style="margin-top:18px"><h4>Gợi ý ôn tập</h4>${tips}</div>
