@@ -607,7 +607,7 @@ const TTS={};
 const N=QUIZ_DATA.length, L='ABCDEF';
 
 /* ================= TRẠNG THÁI ================= */
-let phase='intro', cur=0, view=0, S=[], t0=0, reported=false, picked=null, usedSec=0;
+let phase='intro', xemLai=null, cur=0, view=0, S=[], t0=0, reported=false, picked=null, usedSec=0;
 function blank(q){return {v:initV(q),att:0,status:null,marks:{},hint:false,plays:0,msg:''};}
 function initV(q){switch(q.type){case 'multi-select':return [];case 'dropdown':return q.lines?Array(q.lines.length).fill(null):null;case 'number-fill':return Array(q.boxes).fill('');case 'letter-build':return Array(q.answer.length-q.given_prefix.length).fill(null);
   case 'sentence-order':case 'rank-order':return Array(q.answer.length).fill(null);case 'drag-categorise':case 'drag-fill':case 'truefalse-grid':case 'error-fix-grid':return {};default:return null;}}
@@ -1087,7 +1087,7 @@ function start(old){
 
 /* ================= MÀN HÌNH KẾT QUẢ ================= */
 function showResult(){
-  phase='result'; stopAudio(); navEl.innerHTML=''; usedSec=Math.round((Date.now()-t0)/1000);
+  phase='result'; stopAudio(); navEl.innerHTML=''; usedSec=xemLai?(xemLai.usedSec||0):Math.round((Date.now()-t0)/1000);
   const nOk=S.filter(x=>x.status==='ok1'||x.status==='ok2').length, nFirst=S.filter(x=>x.status==='ok1').length;
   const diemMax=QUIZ_DATA.reduce((a,q)=>a+(q.points_first||1),0), diem10=String(Math.round(S.reduce((a,_,i)=>a+points(i),0)/diemMax*100)/10).replace('.',','); // cùng công thức với cột Điểm trong file báo cáo
   const pct=nOk/N; let stars=0; if(pct>=0.8)stars=3; else if(pct>=0.5)stars=2; else if(nOk>=1)stars=1;
@@ -1109,7 +1109,7 @@ function showResult(){
   document.getElementById('countPill').textContent='Hoàn thành'; document.getElementById('progBar').style.width='100%';
   app.innerHTML=`<section class="qcard"><div class="qhead"><div class="q-en">Kết quả bài tập</div></div><div class="qbody">
     <div class="res-top">
-      <div class="loi-chuc" style="font-size:1.25rem;font-weight:800;color:var(--violet);margin:0 0 10px;line-height:1.35">Cô Quỳnh chúc mừng con đã hoàn thành bài tập!</div>
+      <div class="loi-chuc" style="font-size:1.25rem;font-weight:800;color:var(--violet);margin:0 0 10px;line-height:1.35">${xemLai?'Con đã nộp bài này rồi. Đây là kết quả của con.':'Cô Quỳnh chúc mừng con đã hoàn thành bài tập!'}</div>
       <div class="big-stars">${'★★★☆☆☆'.substr(3-stars,3)}</div><div class="star-label">${label}</div>
       <div class="big">${nOk}<small> / ${N} câu đúng</small></div>
       <div class="diem-so"><span>Điểm của con</span><b>${diem10}</b><small>/ 10</small></div>
@@ -1473,7 +1473,7 @@ const REPORT=(function(){
   function localGet(k){ try{return sessionStorage.getItem(k);}catch(e){return window['__'+k]||'';} }
   function localSet(k,v){ try{sessionStorage.setItem(k,v);}catch(e){} window['__'+k]=v; }
   function build(){
-    const st=student(), end=new Date(), begin=new Date(t0), secs=finished?usedSec:Math.max(0,Math.round((Date.now()-t0)/1000));
+    const st=student(), end=xemLai?new Date(t0+(xemLai.usedSec||0)*1000):new Date(), begin=new Date(t0), secs=finished?usedSec:Math.max(0,Math.round((Date.now()-t0)/1000));
     const pt=S.reduce((a,_,i)=>a+points(i),0), max=QUIZ_DATA.reduce((a,q)=>a+(q.points_first||1),0);
     const nOk=S.filter(x=>x.status==='ok1'||x.status==='ok2').length, nFirst=S.filter(x=>x.status==='ok1').length;
     const parts={}; ['nhan-biet','thong-hieu','van-dung'].forEach(p=>{const idx=QUIZ_DATA.map((q,i)=>q.part===p?i:-1).filter(i=>i>=0);
@@ -1513,7 +1513,7 @@ const REPORT=(function(){
   addEventListener('pagehide',roiTrang);
   /* lưu tiến độ trên máy để tải lại trang thì làm tiếp, không làm lại từ đầu */
   function save(){ if(!attemptId) return; store({attemptId, picks:PICKS, S, cur, t0, done:finished, usedSec}); }
-  function progress(){ save(); send(); }
+  function progress(){ if(xemLai) return; save(); send(); }
   /* ---------- tạo file .xlsx ngay trong trình duyệt (không cần thư viện) ---------- */
   const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
   const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
@@ -1567,7 +1567,8 @@ const REPORT=(function(){
     if(!nv||!cv){ document.getElementById('rpErr').textContent='Con hãy ghi đủ họ tên và lớp trước khi bắt đầu nhé.'; (nv?c:n).focus(); return; }
     localSet('rp_name',nv); localSet('rp_class',cv);
     const old=load();
-    if(old&&old.done){ document.getElementById('rpErr').textContent='Con đã nộp bài này rồi. Mỗi bạn chỉ làm bài một lần.'; return; }
+    if(old&&old.done){ if(!old.S||!old.picks||old.S.length!==QUIZ_POOL.length||old.S.some(x=>!x.status)){ document.getElementById('rpErr').textContent='Con đã nộp bài này rồi. Mỗi bạn chỉ làm bài một lần.'; return; }
+      attemptId=old.attemptId; finished=true; xemLai=old; go(old); return; } // đã nộp: chỉ xem lại kết quả, không gửi lại
     if(old&&old.attemptId){ attemptId=old.attemptId; finished=false; go(old); return; }
     attemptId=Date.now().toString(36)+Math.random().toString(36).slice(2,8); finished=false; go(null); progress(); }
   function onResult(){ finished=true; rec=build();
